@@ -1,0 +1,25 @@
+#!/bin/bash
+
+# O AppImage define a variável $APPIMAGE apontando para o arquivo .AppImage original
+# Se não estiver definida (execução manual do AppDir), usamos o caminho do script
+APPIMAGE_PATH="${APPIMAGE:-$0}"
+
+# O Ventoy precisa de root. 
+# Se não for root, reiniciamos o PRÓPRIO AppImage com sudo.
+# Isso faz com que o sudo monte o AppImage novamente em um local acessível pelo root.
+if [ "$EUID" -ne 0 ]; then
+    echo "O Ventoy requer privilégios de root. Reiniciando o AppImage com sudo..."
+    exec sudo -E "${APPIMAGE_PATH}" "$@"
+fi
+
+# Se já for root, prosseguimos com a execução normal
+HERE="$(dirname "$(readlink -f "${0}")")"
+BIN_DIR="${HERE}/usr/bin"
+
+export PATH="${BIN_DIR}:${PATH}"
+cd "${BIN_DIR}"
+
+# Garante que os binários internos sejam executáveis (fallback)
+chmod +x ./VentoyGUI.x86_64 ./Ventoy2Disk.sh ./VentoyWeb.sh ./tool/x86_64/* 2>/dev/null
+
+exec "./VentoyGUI.x86_64" "$@"

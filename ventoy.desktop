@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Ventoy
+Comment=A new bootable USB solution
+Exec=VentoyGUI.x86_64
+Icon=ventoy
+Categories=System;Utility;
+Terminal=false
