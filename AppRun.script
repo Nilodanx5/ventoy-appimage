@@ -1,25 +1,29 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -Eeuo pipefail
 
-# O AppImage define a variável $APPIMAGE apontando para o arquivo .AppImage original
-# Se não estiver definida (execução manual do AppDir), usamos o caminho do script
-APPIMAGE_PATH="${APPIMAGE:-$0}"
-
-# O Ventoy precisa de root. 
-# Se não for root, reiniciamos o PRÓPRIO AppImage com sudo.
-# Isso faz com que o sudo monte o AppImage novamente em um local acessível pelo root.
-if [ "$EUID" -ne 0 ]; then
-    echo "O Ventoy requer privilégios de root. Reiniciando o AppImage com sudo..."
-    exec sudo -E "${APPIMAGE_PATH}" "$@"
+# APPIMAGE aponta para o arquivo original, permitindo reabrir a imagem com sudo
+# sem depender do caminho temporário de montagem do FUSE.
+if (( EUID != 0 )); then
+    APPIMAGE_PATH="${APPIMAGE:-}"
+    if [[ -z "$APPIMAGE_PATH" || ! -f "$APPIMAGE_PATH" ]]; then
+        echo "Erro: execute o arquivo .AppImage diretamente para iniciar o Ventoy." >&2
+        exit 1
+    fi
+    if ! command -v sudo >/dev/null 2>&1; then
+        echo "Erro: o Ventoy precisa de privilégios de administrador; instale sudo ou inicie como root." >&2
+        exit 1
+    fi
+    echo "O Ventoy precisa de privilégios de administrador. O sudo solicitará sua senha."
+    exec sudo -E env "APPIMAGE=$APPIMAGE_PATH" "$APPIMAGE_PATH" "$@"
 fi
 
-# Se já for root, prosseguimos com a execução normal
-HERE="$(dirname "$(readlink -f "${0}")")"
-BIN_DIR="${HERE}/usr/bin"
+HERE="$(cd -- "$(dirname -- "$(readlink -f -- "$0")")" && pwd)"
+BIN_DIR="$HERE/usr/bin"
+if [[ ! -x "$BIN_DIR/VentoyGUI.x86_64" ]]; then
+    echo "Erro: VentoyGUI.x86_64 não foi encontrado dentro do AppImage." >&2
+    exit 1
+fi
 
-export PATH="${BIN_DIR}:${PATH}"
-cd "${BIN_DIR}"
-
-# Garante que os binários internos sejam executáveis (fallback)
-chmod +x ./VentoyGUI.x86_64 ./Ventoy2Disk.sh ./VentoyWeb.sh ./tool/x86_64/* 2>/dev/null
-
-exec "./VentoyGUI.x86_64" "$@"
+export PATH="$BIN_DIR:$PATH"
+cd -- "$BIN_DIR"
+exec ./VentoyGUI.x86_64 "$@"

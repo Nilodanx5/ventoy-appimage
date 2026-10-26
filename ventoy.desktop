@@ -1,8 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=Ventoy
-Comment=A new bootable USB solution
-Exec=VentoyGUI.x86_64
+Comment=Crie unidades USB inicializáveis com arquivos ISO
+Exec=AppRun
 Icon=ventoy
 Categories=System;Utility;
 Terminal=false
+StartupNotify=true
